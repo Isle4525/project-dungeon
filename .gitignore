@@ -1,0 +1,20 @@
+.env
+AGENTS.md
+# Dependencies & build output
+node_modules/
+dist/
+build/
+
+# Secrets & local config
+.env
+*.local
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Logs, with one exception
+*.log
+!important.log
