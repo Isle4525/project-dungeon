@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"os"
 	"time"
+
+	"github.com/Isle4525/project-dungeon/internal/transport"
 )
 
 func main() {
@@ -17,6 +19,7 @@ func main() {
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte(`{"status":"ok"}`))
 	})
+	mux.HandleFunc("GET /ws", transport.WSHandler)
 
 	srv := &http.Server{
 		Addr:              ":8080",
