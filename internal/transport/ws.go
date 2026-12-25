@@ -45,7 +45,9 @@ func WSHandler(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 
-			slog.Info("input_move", "dx", move.DX, "dy", move.DY, "seq", move.Seq)
+			ndx, ndy := normalize(move.DX, move.DY)
+
+			slog.Info("input_move", "dx", ndx, "dy", ndy, "seq", move.Seq)
 
 		default:
 			slog.Warn("unlown type", "TYPE", msg.Type)
