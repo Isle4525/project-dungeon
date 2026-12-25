@@ -1,6 +1,7 @@
 package transport
 
 import (
+	"encoding/json"
 	"log/slog"
 	"net/http"
 
@@ -21,12 +22,36 @@ func WSHandler(w http.ResponseWriter, r *http.Request) {
 	for {
 		msgType, data, err := conn.Read(ctx)
 		if err != nil {
+			slog.Warn("Read err", "ERR", err)
 			break
 		}
 
-		err = conn.Write(ctx, msgType, data)
-		if err != nil {
-			break
+		if msgType != websocket.MessageText {
+			slog.Warn("incorect type", "TYPE", msgType)
+			continue
 		}
+
+		var msg Message
+		if err := json.Unmarshal(data, &msg); err != nil {
+			slog.Warn("bad message", "MESSAGE", err)
+			continue
+		}
+
+		switch msg.Type {
+		case "input_move":
+			var move InputMove
+			if err := json.Unmarshal(msg.Payload, &move); err != nil {
+				slog.Warn("bad input_move playload", "ERR", err)
+				continue
+			}
+
+			slog.Info("input_move", "dx", move.DX, "dy", move.DY, "seq", move.Seq)
+
+		default:
+			slog.Warn("unlown type", "TYPE", msg.Type)
+
+		}
+
 	}
+
 }
