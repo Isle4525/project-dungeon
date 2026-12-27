@@ -2,8 +2,11 @@ package game
 
 import (
 	"context"
+	"errors"
 	"time"
 )
+
+var ErrRoomClosed = errors.New("room closed")
 
 type Input struct {
 	DX, DY   float64
