@@ -5,6 +5,10 @@ import (
 	"time"
 )
 
+type Input struct {
+	DX, DY float64
+}
+
 type Player struct {
 	X, Y   float64
 	DX, DY float64
@@ -18,7 +22,7 @@ func (p *Player) Step(dt float64) {
 	p.Y += p.DY * speed * dt
 }
 
-func Run(ctx context.Context, p *Player) {
+func Run(ctx context.Context, p *Player, inputs <-chan Input) {
 	interval := time.Second / tickRate
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
@@ -29,6 +33,13 @@ func Run(ctx context.Context, p *Player) {
 		select {
 		case <-ctx.Done():
 			return
+
+		case in, ok := <-inputs:
+			if !ok {
+				return
+			}
+			p.DX = in.DX
+			p.DY = in.DY
 
 		case <-ticker.C:
 			p.Step(dt)
