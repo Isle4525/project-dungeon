@@ -6,32 +6,46 @@ import (
 	"time"
 )
 
-func TestRunWithInput(t *testing.T) {
+func TestRoom_TwoPlayersMove(t *testing.T) {
+	p1 := &Player{}
+	p2 := &Player{}
+
+	room := &Room{
+		players: map[string]*Player{
+			"p1": p1,
+			"p2": p2,
+		},
+		inputs: make(chan Input, 10),
+	}
+
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	p := &Player{}
-	inputs := make(chan Input)
+	// Запускаем игровой цикл в фоне
 	done := make(chan struct{})
-
-	// 1. Запускаем игровой цикл в отдельной горутине
 	go func() {
-		defer close(done) // Гарантированно закроется при выходе из Run
-		Run(ctx, p, inputs)
+		room.Run(ctx)
+		close(done)
 	}()
 
-	// 2. Отправляем команду движения вправо
-	inputs <- Input{DX: 1, DY: 0}
+	// Игрок 1 жмёт вправо (DX = 1), Игрок 2 жмёт вниз (DY = 1)
+	room.inputs <- Input{PlayerID: "p1", DX: 1, DY: 0}
+	room.inputs <- Input{PlayerID: "p2", DX: 0, DY: 1}
+	// Заодно проверим неизвестный ID (не должно быть паники)
+	room.inputs <- Input{PlayerID: "unknown", DX: 1, DY: 1}
 
-	// 3. Ждём пару тиков (1 тик = 50 мс, 120 мс с запасом хватит на 2 тика)
-	time.Sleep(120 * time.Millisecond)
+	// Ждём чуть больше одного тика (при tickRate = 20 один тик = 50 мс)
+	time.Sleep(80 * time.Millisecond)
 
-	// 4. Отменяем контекст и ждём полного завершения горутины Run
+	// Останавливаем комнату и ждём её завершения, чтобы безопасно читать p1 и p2
 	cancel()
 	<-done
 
-	// 5. Горутина Run гарантированно завершилась — теперь читать p.X безопасно
-	if p.X <= 0 {
-		t.Errorf("expected player to move right (X > 0), got X = %v", p.X)
+	if p1.X <= 0 || p1.Y != 0 {
+		t.Errorf("ожидалось движение p1 вправо (X > 0, Y == 0), получено: X=%v, Y=%v", p1.X, p1.Y)
+	}
+
+	if p2.Y <= 0 || p2.X != 0 {
+		t.Errorf("ожидалось движение p2 вниз (X == 0, Y > 0), получено: X=%v, Y=%v", p2.X, p2.Y)
 	}
 }
