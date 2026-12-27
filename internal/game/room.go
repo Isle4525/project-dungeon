@@ -6,12 +6,18 @@ import (
 )
 
 type Input struct {
-	DX, DY float64
+	DX, DY   float64
+	PlayerID string
 }
 
 type Player struct {
 	X, Y   float64
 	DX, DY float64
+}
+
+type Room struct {
+	players map[string]*Player
+	inputs  chan Input
 }
 
 const speed = 200
@@ -22,7 +28,7 @@ func (p *Player) Step(dt float64) {
 	p.Y += p.DY * speed * dt
 }
 
-func Run(ctx context.Context, p *Player, inputs <-chan Input) {
+func (r *Room) Run(ctx context.Context) {
 	interval := time.Second / tickRate
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
@@ -34,15 +40,20 @@ func Run(ctx context.Context, p *Player, inputs <-chan Input) {
 		case <-ctx.Done():
 			return
 
-		case in, ok := <-inputs:
+		case in, ok := <-r.inputs:
 			if !ok {
 				return
 			}
-			p.DX = in.DX
-			p.DY = in.DY
+
+			if p, exists := r.players[in.PlayerID]; exists {
+				p.DX = in.DX
+				p.DY = in.DY
+			}
 
 		case <-ticker.C:
-			p.Step(dt)
+			for _, p := range r.players {
+				p.Step(dt)
+			}
 		}
 	}
 
