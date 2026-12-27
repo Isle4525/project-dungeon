@@ -23,6 +23,13 @@ type Room struct {
 const speed = 200
 const tickRate = 20
 
+func NewRoom() *Room {
+	return &Room{
+		players: make(map[string]*Player),
+		inputs:  make(chan Input, 100),
+	}
+}
+
 func (p *Player) Step(dt float64) {
 	p.X += p.DX * speed * dt
 	p.Y += p.DY * speed * dt
