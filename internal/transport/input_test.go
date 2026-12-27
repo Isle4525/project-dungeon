@@ -26,6 +26,13 @@ func TestNormalize(t *testing.T) {
 			wantDY: 0,
 		},
 		{
+			name:   "sub-unit vector (0.5, 0) unchanged",
+			dx:     0.5,
+			dy:     0,
+			wantDX: 0.5,
+			wantDY: 0,
+		},
+		{
 			name:   "unit vector along X",
 			dx:     1,
 			dy:     0,
@@ -33,7 +40,7 @@ func TestNormalize(t *testing.T) {
 			wantDY: 0,
 		},
 		{
-			name:   "diagonal vector (1, 1)",
+			name:   "diagonal vector (1, 1) clamped to unit length",
 			dx:     1,
 			dy:     1,
 			wantDX: invSqrt2,
