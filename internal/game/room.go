@@ -42,12 +42,18 @@ func (p *Player) Step(dt float64) {
 
 func (r *Room) Send(ctx context.Context, in Input) error {
 	select {
-	case r.inputs <- in:
-		return nil
-
 	case <-r.done:
 		return ErrRoomClosed
+	case <-ctx.Done():
+		return ctx.Err()
+	default:
+	}
 
+	select {
+	case r.inputs <- in:
+		return nil
+	case <-r.done:
+		return ErrRoomClosed
 	case <-ctx.Done():
 		return ctx.Err()
 	}
