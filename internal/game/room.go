@@ -40,10 +40,24 @@ func (p *Player) Step(dt float64) {
 	p.Y += p.DY * speed * dt
 }
 
+func (r *Room) Send(ctx context.Context, in Input) error {
+	select {
+	case r.inputs <- in:
+		return nil
+
+	case <-r.done:
+		return ErrRoomClosed
+
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
 func (r *Room) Run(ctx context.Context) {
 	interval := time.Second / tickRate
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
+	defer close(r.done)
 
 	dt := interval.Seconds()
 
