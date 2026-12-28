@@ -43,33 +43,53 @@ func (r *Room) Run(ctx context.Context) {
 			if !ok {
 				return
 			}
-
-			if p, exists := r.players[in.PlayerID]; exists {
-				p.DX = in.DX
-				p.DY = in.DY
-			}
+			r.handleInputs(in)
 
 		case <-ticker.C:
-			for _, p := range r.players {
-				p.Step(dt)
-			}
+			r.tick(dt)
 
 		case req := <-r.join:
-			if _, exists := r.players[req.id]; exists {
-				req.reply <- ErrPlayerExists
-				continue
-			}
-			if len(r.players) >= maxPlayer {
-				req.reply <- ErrRoomFull
-				continue
-			}
-			r.players[req.id] = &Player{}
-			req.reply <- nil
+			r.handleJoin(req)
 
 		case id := <-r.leave:
-			delete(r.players, id)
+			r.handleLeave(id)
 
 		}
 	}
 
+}
+
+// Call only from Run; otherwise, a data race will occur.
+
+func (r *Room) handleJoin(req joinReq) {
+	if _, erxist := r.players[req.id]; erxist {
+		req.reply <- ErrPlayerExists
+		return
+	}
+
+	if len(r.players) >= maxPlayer {
+		req.reply <- ErrRoomFull
+		return
+	}
+	r.players[req.id] = &Player{}
+	req.reply <- nil
+
+}
+
+func (r *Room) handleLeave(id string) {
+	delete(r.players, id)
+}
+
+func (r *Room) handleInputs(in Input) {
+	if p, exists := r.players[in.PlayerID]; exists {
+		p.DX = in.DX
+		p.DY = in.DY
+	}
+
+}
+
+func (r *Room) tick(dt float64) {
+	for _, p := range r.players {
+		p.Step(dt)
+	}
 }
