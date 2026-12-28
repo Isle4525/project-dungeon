@@ -22,6 +22,8 @@ type Room struct {
 	players map[string]*Player
 	inputs  chan Input
 	done    chan struct{}
+	leave   chan string
+	join    chan string
 }
 
 const speed = 200
@@ -32,6 +34,8 @@ func NewRoom() *Room {
 		players: make(map[string]*Player),
 		inputs:  make(chan Input, 100),
 		done:    make(chan struct{}),
+		leave:   make(chan string),
+		join:    make(chan string),
 	}
 }
 
