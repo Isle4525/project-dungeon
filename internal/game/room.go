@@ -17,16 +17,6 @@ type joinReq struct {
 	reply chan error
 }
 
-type Input struct {
-	DX, DY   float64
-	PlayerID string
-}
-
-type Player struct {
-	X, Y   float64
-	DX, DY float64
-}
-
 type Room struct {
 	players map[string]*Player
 	inputs  chan Input
@@ -35,7 +25,6 @@ type Room struct {
 	join    chan joinReq
 }
 
-const speed = 200
 const tickRate = 20
 const maxPlayer = 4
 
@@ -47,11 +36,6 @@ func NewRoom() *Room {
 		leave:   make(chan string),
 		join:    make(chan joinReq),
 	}
-}
-
-func (p *Player) Step(dt float64) {
-	p.X += p.DX * speed * dt
-	p.Y += p.DY * speed * dt
 }
 
 func (r *Room) Join(ctx context.Context, id string) error {
