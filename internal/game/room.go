@@ -64,6 +64,25 @@ func (r *Room) Join(ctx context.Context, id string) error {
 	}
 }
 
+func (r *Room) Leave(ctx context.Context, id string) error {
+	select {
+	case <-r.done:
+		return ErrRoomClosed
+	case <-ctx.Done():
+		ctx.Err()
+	default:
+	}
+
+	select {
+	case r.leave <- id:
+		return nil
+	case <-r.done:
+		return ErrRoomClosed
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
 func (r *Room) Send(ctx context.Context, in Input) error {
 	select {
 	case <-r.done:
