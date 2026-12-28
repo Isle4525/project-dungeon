@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-var ErrRoomClosed = errors.New("room closed")
+var ErrRoomClosed = errors.New("room is closed")
 
 type Input struct {
 	DX, DY   float64
@@ -42,6 +42,26 @@ func NewRoom() *Room {
 func (p *Player) Step(dt float64) {
 	p.X += p.DX * speed * dt
 	p.Y += p.DY * speed * dt
+}
+
+func (r *Room) Join(ctx context.Context, id string) error {
+	select {
+	case <-r.done:
+		return ErrRoomClosed
+	case <-ctx.Done():
+		return ctx.Err()
+	default:
+	}
+
+	select {
+	case r.join <- id:
+		return nil
+	case <-r.done:
+		return ErrRoomClosed
+	case <-ctx.Done():
+		return ctx.Err()
+
+	}
 }
 
 func (r *Room) Send(ctx context.Context, in Input) error {
