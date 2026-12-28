@@ -7,6 +7,12 @@ import (
 )
 
 var ErrRoomClosed = errors.New("room is closed")
+var ErrRoomFull = errors.New("rooms is full")
+
+type joinReq struct {
+	id    string
+	reply chan error
+}
 
 type Input struct {
 	DX, DY   float64
@@ -23,11 +29,12 @@ type Room struct {
 	inputs  chan Input
 	done    chan struct{}
 	leave   chan string
-	join    chan string
+	join    chan joinReq
 }
 
 const speed = 200
 const tickRate = 20
+const maxPlayer = 4
 
 func NewRoom() *Room {
 	return &Room{
@@ -35,7 +42,7 @@ func NewRoom() *Room {
 		inputs:  make(chan Input, 100),
 		done:    make(chan struct{}),
 		leave:   make(chan string),
-		join:    make(chan string),
+		join:    make(chan joinReq),
 	}
 }
 
@@ -45,6 +52,9 @@ func (p *Player) Step(dt float64) {
 }
 
 func (r *Room) Join(ctx context.Context, id string) error {
+
+	req := joinReq{id: id, reply: make(chan error, 1)}
+
 	select {
 	case <-r.done:
 		return ErrRoomClosed
@@ -54,7 +64,7 @@ func (r *Room) Join(ctx context.Context, id string) error {
 	}
 
 	select {
-	case r.join <- id:
+	case r.join <- req:
 		return nil
 	case <-r.done:
 		return ErrRoomClosed
@@ -69,7 +79,7 @@ func (r *Room) Leave(ctx context.Context, id string) error {
 	case <-r.done:
 		return ErrRoomClosed
 	case <-ctx.Done():
-		ctx.Err()
+		return ctx.Err()
 	default:
 	}
 
@@ -129,6 +139,18 @@ func (r *Room) Run(ctx context.Context) {
 			for _, p := range r.players {
 				p.Step(dt)
 			}
+
+		case req := <-r.join:
+			if len(r.players) >= 4 {
+				req.reply <- ErrRoomFull
+				continue
+			}
+			r.players[req.id] = &Player{}
+			req.reply <- nil
+
+		case id := <-r.leave:
+			delete(r.players, id)
+
 		}
 	}
 
