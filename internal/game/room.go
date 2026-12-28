@@ -7,7 +7,7 @@ import (
 )
 
 var ErrRoomClosed = errors.New("room is closed")
-var ErrRoomFull = errors.New("rooms is full")
+var ErrRoomFull = errors.New("room is full")
 
 type joinReq struct {
 	id    string
@@ -65,7 +65,18 @@ func (r *Room) Join(ctx context.Context, id string) error {
 
 	select {
 	case r.join <- req:
-		return nil
+		//
+	case <-r.done:
+		return ErrRoomClosed
+
+	case <-ctx.Done():
+		return ctx.Err()
+
+	}
+
+	select {
+	case err := <-req.reply:
+		return err
 	case <-r.done:
 		return ErrRoomClosed
 	case <-ctx.Done():
@@ -141,7 +152,7 @@ func (r *Room) Run(ctx context.Context) {
 			}
 
 		case req := <-r.join:
-			if len(r.players) >= 4 {
+			if len(r.players) >= maxPlayer {
 				req.reply <- ErrRoomFull
 				continue
 			}
