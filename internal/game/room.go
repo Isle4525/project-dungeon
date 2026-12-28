@@ -6,8 +6,11 @@ import (
 	"time"
 )
 
-var ErrRoomClosed = errors.New("room is closed")
-var ErrRoomFull = errors.New("room is full")
+var (
+	ErrRoomClosed   = errors.New("room is closed")
+	ErrRoomFull     = errors.New("room is full")
+	ErrPlayerExists = errors.New("player already exists")
+)
 
 type joinReq struct {
 	id    string
@@ -152,6 +155,10 @@ func (r *Room) Run(ctx context.Context) {
 			}
 
 		case req := <-r.join:
+			if _, exists := r.players[req.id]; exists {
+				req.reply <- ErrPlayerExists
+				continue
+			}
 			if len(r.players) >= maxPlayer {
 				req.reply <- ErrRoomFull
 				continue
